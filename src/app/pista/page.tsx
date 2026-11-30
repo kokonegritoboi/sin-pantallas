@@ -4,15 +4,14 @@ import { Suspense, useEffect, useRef, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
-  Headphones,
-  Lock,
   Radio,
   Volume2,
   VolumeX,
   LogOut,
   ArrowLeft,
-  ArrowUpRight,
-  Check,
+  Play,
+  PhoneOff,
+  AlertTriangle,
 } from "lucide-react";
 import {
   supabase,
@@ -594,6 +593,33 @@ function PistaContent() {
     }
   }
 
+
+  async function handleSimulateExit() {
+    if (!sesion || sesion.estado === "bloqueado") return;
+    stopAllAudio();
+    const nuevasFaltas = sesion.faltas + 1;
+    setSesion((prev) =>
+      prev ? { ...prev, estado: "bloqueado", faltas: nuevasFaltas } : prev
+    );
+    if (supabase && !sesion.id.startsWith("loc-")) {
+      await supabase
+        .from("sesiones_sin_pantallas")
+        .update({
+          estado: "bloqueado",
+          faltas: nuevasFaltas,
+          tiempo_activo_seg: seconds,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", sesion.id);
+    } else {
+      updateLocalSession(sesion.id, {
+        estado: "bloqueado",
+        faltas: nuevasFaltas,
+        tiempo_activo_seg: seconds,
+      });
+    }
+  }
+
   if (loading) {
     return <p className="py-12 text-center text-sm text-zinc-400">Cargando pista...</p>;
   }
@@ -615,205 +641,221 @@ function PistaContent() {
 
   const litDots = Math.min(24, Math.floor(seconds / 15));
 
+
   return (
-    <div className="flex flex-1 flex-col justify-between gap-4">
+    <div className="space-y-6">
       <audio ref={audioRef} autoPlay playsInline className="hidden" />
 
-      <header className="flex items-center justify-between">
-        <div className="inline-flex items-center gap-2.5 rounded-full border border-white/10 bg-[#14171D] py-1.5 pl-3 pr-4">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#C9F72D]" />
-          <div>
-            <p className="text-xs font-extrabold text-white">{sesion.alias}</p>
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
-              {sesion.folio} · {sesion.codigo_evento}
-            </p>
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-[#F3F5F7] sm:text-3xl">
+            Modo Enfoque en pista
+          </h1>
+          <p className="mt-1 text-sm text-[#939CA8]">
+            {sesion.estado === "bloqueado"
+              ? "Audio detenido hasta reactivación en Cabina DJ o con PIN."
+              : audioUnlocked
+              ? djStatus === "conectado"
+                ? "Audio en vivo conectado desde Cabina DJ. Guarda tu teléfono."
+                : djStatus === "backup"
+                ? "Beat de respaldo activo. Guarda tu teléfono."
+                : "Esperando señal de la Cabina DJ."
+              : "Toca Conectar audífonos para desbloquear el audio y empezar."}
+          </p>
         </div>
 
-        <button
-          onClick={toggleMute}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-[#14171D] text-white transition hover:border-[#C9F72D]"
-          aria-label="Silenciar"
-        >
-          {muted ? (
-            <VolumeX className="h-4 w-4 text-[#FF4D2E]" />
-          ) : (
-            <Volume2 className="h-4 w-4 text-[#C9F72D]" />
-          )}
-        </button>
-      </header>
-
-      {sesion.estado === "bloqueado" ? (
-        <section className="flex flex-1 flex-col justify-between rounded-[28px] bg-[#FF4D2E] p-6 text-[#0b0d10]">
-          <div className="flex items-center justify-between">
-            <span className="rounded-full bg-[#0b0d10] px-3 py-1 text-[11px] font-bold uppercase text-[#FF4D2E]">
-              Sesión pausada
-            </span>
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0b0d10] text-[#FF4D2E]">
-              <Lock className="h-5 w-5" />
-            </span>
-          </div>
-
-          <div className="my-6">
-            <h2 className="text-3xl font-extrabold leading-tight md:text-4xl">
-              Saliste de la pista.
-            </h2>
-            <p className="mt-2 text-sm font-medium text-[#0b0d10]/85">
-              Cambiaste de app o minimizaste la pantalla. La música se detuvo y acumulaste{" "}
-              <strong>{sesion.faltas} falta(s)</strong>.
-            </p>
-          </div>
-
-          <div className="space-y-3 rounded-[22px] bg-[#0b0d10] p-4 text-white">
-            <p className="text-xs text-zinc-300">
-              Pide al organizador que te reactive desde la Cabina DJ o ingresa el PIN:
-            </p>
-            <form onSubmit={handleLocalPinUnlock} className="flex max-w-sm gap-2">
-              <input
-                type="password"
-                inputMode="numeric"
-                placeholder="PIN (2026)"
-                value={pinInput}
-                onChange={(e) => setPinInput(e.target.value)}
-                className="flex-1 rounded-full border border-white/15 bg-[#14171D] px-4 py-2 text-center text-sm font-bold text-white outline-none focus:border-[#C9F72D]"
-              />
-              <button
-                type="submit"
-                className="rounded-full bg-[#C9F72D] px-5 py-2 text-xs font-extrabold text-[#0b0d10]"
-              >
-                Reactivar
-              </button>
-            </form>
-          </div>
-        </section>
-      ) : !audioUnlocked ? (
-        <section className="flex flex-1 flex-col justify-between rounded-[28px] bg-[#C9F2E3] p-6 text-[#0b0d10] md:p-8">
-          <div className="flex items-center justify-between">
-            <span className="rounded-full bg-[#0b0d10] px-3 py-1 text-[11px] font-bold uppercase text-[#C9F2E3]">
-              Paso 2 de 3
-            </span>
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0b0d10] text-[#C9F72D]">
-              <Headphones className="h-5 w-5" />
-            </span>
-          </div>
-
-          <div className="my-8 max-w-lg">
-            <h2 className="text-3xl font-extrabold leading-tight md:text-4xl">
-              Ponte tus audífonos y entra.
-            </h2>
-            <p className="mt-2.5 text-sm font-medium text-[#0b0d10]/75">
-              Toca el botón inferior para desbloquear el audio en tu dispositivo y comenzar a
-              sumar tiempo sin pantallas.
-            </p>
-          </div>
-
-          <button
-            onClick={handleUnlockAudio}
-            className="flex w-full max-w-md items-center justify-between rounded-full bg-[#0b0d10] py-2 pl-5 pr-2 text-sm font-extrabold text-[#C9F72D] transition hover:opacity-90"
+        <div className="flex items-center gap-2.5">
+          <span
+            className={`rounded-full px-3.5 py-1.5 text-xs font-bold ${
+              sesion.estado === "bloqueado"
+                ? "border border-[#FF4D2E] bg-[#2B1512] text-[#FF8770]"
+                : audioUnlocked
+                ? "bg-[#C9F72D] text-[#0B0D10]"
+                : "border border-[#2A313E] bg-[#1A1F27] text-[#C9F72D]"
+            }`}
           >
-            <span>Conectar audífonos</span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#C9F72D] text-[#0b0d10]">
-              <ArrowUpRight className="h-4 w-4" />
-            </span>
-          </button>
-        </section>
-      ) : (
-        <div className="grid flex-1 grid-cols-1 gap-3 md:grid-cols-12 md:gap-5">
-          <div className="flex flex-col gap-3 md:col-span-6">
-            <section className="rounded-[28px] bg-[#C9F2E3] p-5 text-[#0b0d10] md:p-6">
-              <div className="mb-2 flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider opacity-70">
-                  Tiempo sin pantallas
-                </span>
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0b0d10] text-[#C9F72D]">
-                  <Check className="h-3.5 w-3.5 stroke-[3]" />
-                </span>
-              </div>
-              <p className="tabular-nums text-5xl font-extrabold tracking-tight md:text-6xl">
-                {formatClock(seconds)}
+            {sesion.estado === "bloqueado"
+              ? "Pausado por redes"
+              : audioUnlocked
+              ? "Modo Enfoque activo"
+              : "Listo para conectar"}
+          </span>
+        </div>
+      </div>
+
+      {sesion.estado === "bloqueado" && (
+        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#FF4D2E] bg-[#241311] p-5 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="mt-0.5 h-6 w-6 shrink-0 text-[#FF4D2E]" />
+            <div>
+              <h2 className="text-base font-bold text-[#FFD5CE]">
+                Música pausada por salida a otra app
+              </h2>
+              <p className="mt-0.5 text-sm text-[#E4B4AC]">
+                Saliste de Sin Pantallas ({sesion.faltas} falta(s)). Pide reactivación en Cabina DJ
+                o ingresa el PIN de cabina.
               </p>
-              <div className="mt-1 flex gap-16 text-[10px] font-bold uppercase tracking-widest opacity-60">
-                <span>MIN</span>
-                <span>SEG</span>
-              </div>
-            </section>
-
-            <section className="rounded-[28px] bg-[#C9F72D] p-5 text-[#0b0d10]">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Radio className="h-4 w-4 stroke-[2.5]" />
-                  <span className="text-xs font-extrabold uppercase tracking-wider">
-                    {djStatus === "conectado"
-                      ? "DJ en vivo conectado"
-                      : djStatus === "backup"
-                      ? "Canal Backup activo"
-                      : "Esperando señal del DJ"}
-                  </span>
-                </div>
-                <span className="rounded-full bg-[#0b0d10] px-2.5 py-0.5 text-[10px] font-bold text-[#C9F72D]">
-                  {sesion.faltas} FALTAS
-                </span>
-              </div>
-
-              {djStatus === "esperando" && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDjStatus("backup");
-                    if (!muted) startBackupBeat();
-                  }}
-                  className="mt-3 rounded-full bg-[#0b0d10] px-4 py-2 text-xs font-bold text-[#C9F72D]"
-                >
-                  Activar beat de respaldo mientras entra el DJ
-                </button>
-              )}
-            </section>
+            </div>
           </div>
 
-          <section className="flex flex-col justify-between rounded-[28px] border border-white/10 bg-[#14171D] p-5 md:col-span-6 md:p-6">
-            <div>
-              <div className="mb-3 flex items-center justify-between">
-                <span className="text-xs font-bold text-white">Racha de enfoque</span>
-                <span className="text-[11px] font-semibold text-zinc-400">
-                  {litDots}/24 bloques
-                </span>
-              </div>
-              <div className="grid grid-cols-8 gap-2">
-                {Array.from({ length: 24 }).map((_, i) => (
-                  <div
-                    key={i}
-                    className={`aspect-square rounded-lg transition-colors ${
-                      i < litDots ? "bg-[#C9F72D]" : "bg-white/10"
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
-            <p className="mt-4 text-xs text-zinc-400">
-              Cada cuadro se ilumina cada 15 segundos continuos sin abandonar esta pantalla.
-            </p>
-          </section>
+          <form onSubmit={handleLocalPinUnlock} className="flex flex-wrap items-center gap-2">
+            <input
+              type="password"
+              inputMode="numeric"
+              placeholder="PIN (2026)"
+              value={pinInput}
+              onChange={(e) => setPinInput(e.target.value)}
+              className="field-input w-28 px-3 py-2 text-center font-mono text-xs font-bold"
+            />
+            <button
+              type="submit"
+              className="whitespace-nowrap rounded-full bg-[#C9F72D] px-4 py-2 text-xs font-bold text-[#0B0D10]"
+            >
+              Reactivar
+            </button>
+          </form>
         </div>
       )}
 
-      <footer>
-        <button
-          onClick={handleFinish}
-          className="flex w-full items-center justify-between rounded-full border border-white/15 bg-[#14171D] py-2 pl-5 pr-2 text-xs font-bold text-white transition hover:border-[#C9F72D]"
-        >
-          <span>Terminar sesión y ver mi folio</span>
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white">
-            <LogOut className="h-4 w-4" />
-          </span>
-        </button>
-      </footer>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="surface-card flex flex-col justify-between gap-6 p-6 sm:p-8 lg:col-span-7">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#939CA8]">
+                Tiempo enfocado
+              </span>
+              <div className="mt-1 font-mono text-5xl font-bold tabular-nums tracking-tight text-[#F3F5F7] sm:text-7xl">
+                {formatClock(seconds)}
+              </div>
+            </div>
+            <div className="text-right">
+              <span className="block text-xs text-[#939CA8]">Salidas detectadas</span>
+              <span className="font-mono text-3xl font-bold tabular-nums text-[#C9F72D]">
+                {sesion.faltas}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#252B36] bg-[#0E1116] px-4 py-3 text-xs">
+            <div className="flex items-center gap-2 font-semibold text-[#F3F5F7]">
+              <Radio className="h-4 w-4 text-[#C9F72D]" />
+              <span>
+                {djStatus === "conectado"
+                  ? "DJ en vivo conectado"
+                  : djStatus === "backup"
+                  ? "Beat de respaldo activo"
+                  : "Esperando señal del DJ"}
+              </span>
+            </div>
+            {audioUnlocked && djStatus === "esperando" && sesion.estado === "activo" && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDjStatus("backup");
+                  if (!muted) startBackupBeat();
+                }}
+                className="rounded-full bg-[#C9F72D] px-3.5 py-1.5 text-xs font-bold text-[#0B0D10]"
+              >
+                Activar beat de respaldo
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {!audioUnlocked ? (
+              <button
+                type="button"
+                onClick={handleUnlockAudio}
+                className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-[#C9F72D] px-6 py-3 text-sm font-bold text-[#0B0D10] transition hover:brightness-105 active:scale-[0.98]"
+              >
+                <Play className="h-4 w-4" />
+                <span>Conectar audífonos</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={toggleMute}
+                className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-[#252B36] bg-[#1A1F27] px-5 py-3 text-sm font-semibold text-[#F3F5F7] transition hover:border-[#3B4454]"
+              >
+                {muted ? (
+                  <VolumeX className="h-4 w-4 text-[#FF4D2E]" />
+                ) : (
+                  <Volume2 className="h-4 w-4 text-[#C9F72D]" />
+                )}
+                <span>{muted ? "Activar sonido" : "Silenciar"}</span>
+              </button>
+            )}
+
+            {sesion.estado === "activo" && (
+              <button
+                type="button"
+                onClick={handleSimulateExit}
+                className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-[#FF4D2E]/45 bg-[#FF4D2E]/15 px-4 py-3 text-sm font-semibold text-[#FF8770] transition hover:bg-[#FF4D2E]/25"
+              >
+                <PhoneOff className="h-4 w-4" />
+                <span>Simular salida a redes</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="space-y-6 lg:col-span-5">
+          <div className="surface-card space-y-4 p-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-bold text-[#F3F5F7]">Matriz de enfoque (24 bloques)</h2>
+              <span className="font-mono text-xs tabular-nums text-[#C9F72D]">{litDots} / 24</span>
+            </div>
+            <p className="text-xs text-[#939CA8]">
+              Cada bloque se ilumina cada 15 segundos continuos sin abandonar la pista.
+            </p>
+            <div className="grid grid-cols-6 gap-2">
+              {Array.from({ length: 24 }).map((_, i) => (
+                <div
+                  key={i}
+                  className={`h-7 rounded-md border transition-colors ${
+                    i < litDots
+                      ? sesion.estado === "bloqueado"
+                        ? "border-[#FF4D2E] bg-[#FF4D2E]/30"
+                        : "border-[#C9F72D] bg-[#C9F72D]"
+                      : "border-[#252B36] bg-[#1A1F27]"
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className="surface-card space-y-3 p-6">
+            <h2 className="text-base font-bold text-[#F3F5F7]">Datos de tu sesión</h2>
+            <dl className="grid grid-cols-2 gap-y-2.5 text-sm">
+              <dt className="text-[#939CA8]">Alias</dt>
+              <dd className="text-right font-semibold text-[#F3F5F7]">{sesion.alias}</dd>
+              <dt className="text-[#939CA8]">Evento</dt>
+              <dd className="text-right font-mono text-[#F3F5F7]">{sesion.codigo_evento}</dd>
+              <dt className="text-[#939CA8]">Canal</dt>
+              <dd className="text-right font-semibold text-[#C9F72D]">{sesion.canal}</dd>
+              <dt className="text-[#939CA8]">Folio</dt>
+              <dd className="text-right font-mono text-[#F3F5F7]">{sesion.folio}</dd>
+            </dl>
+            <div className="border-t border-[#252B36] pt-3">
+              <button
+                type="button"
+                onClick={handleFinish}
+                className="flex w-full items-center justify-between rounded-full border border-[#252B36] bg-[#1A1F27] px-5 py-2.5 text-xs font-bold text-[#F3F5F7] transition hover:border-[#C9F72D]"
+              >
+                <span>Terminar sesión y ver mi folio</span>
+                <LogOut className="h-4 w-4 text-[#C9F72D]" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
 
 export default function PistaPage() {
   return (
-    <Suspense fallback={<p className="py-12 text-center text-sm text-zinc-400">Cargando...</p>}>
+    <Suspense fallback={<p className="py-12 text-center text-sm text-[#939CA8]">Cargando pista...</p>}>
       <PistaContent />
     </Suspense>
   );

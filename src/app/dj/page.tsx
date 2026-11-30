@@ -3,8 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowLeft,
-  Disc3,
   Mic,
   MicOff,
   Music,
@@ -367,82 +365,89 @@ export default function DjPanelPage() {
     fetchSesiones();
   }
 
-  return (
-    <div className="flex flex-1 flex-col gap-4">
-      <header className="flex items-center justify-between">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#14171D] px-3.5 py-2 text-xs font-semibold text-white hover:border-[#C9F72D]"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Check-in
-        </Link>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C9F72D] px-3.5 py-2 text-[11px] font-extrabold uppercase tracking-wider text-[#0b0d10]">
-          <Disc3 className="h-3.5 w-3.5" />
-          Cabina DJ
-        </span>
-      </header>
 
-      <div className="grid flex-1 grid-cols-1 gap-4 md:grid-cols-12 md:gap-5">
-        <section className="flex flex-col justify-between space-y-4 rounded-[28px] border border-white/10 bg-[#14171D] p-5 md:col-span-5">
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-[#F3F5F7] sm:text-3xl">
+            Cabina DJ y control de pista
+          </h1>
+          <p className="mt-1 text-sm text-[#939CA8]">
+            Transmite desde micrófono o archivo MP3/WAV y reactiva asistentes en tiempo real.
+          </p>
+        </div>
+        <span
+          className={`rounded-full px-3.5 py-1.5 text-xs font-bold ${
+            isStreaming
+              ? "bg-[#C9F72D] text-[#0B0D10]"
+              : "border border-[#2A313E] bg-[#1A1F27] text-[#939CA8]"
+          }`}
+        >
+          {isStreaming ? "Al aire (WebRTC + Relay)" : "Cabina en espera"}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <section className="surface-card flex flex-col justify-between space-y-5 p-6 lg:col-span-5">
           <div className="space-y-4">
-            <div>
-              <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                Código del evento
-              </label>
+            <h2 className="text-base font-bold text-[#F3F5F7]">Fuente de audio en vivo</h2>
+
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-semibold text-[#D6DCE3]">Código del evento</label>
               <input
                 type="text"
                 value={codigoEvento}
                 onChange={(e) => setCodigoEvento(e.target.value)}
                 disabled={isStreaming}
-                className="w-full rounded-2xl border border-white/10 bg-[#0b0d10] px-4 py-2.5 text-sm font-bold uppercase text-white outline-none focus:border-[#C9F72D] disabled:opacity-60"
+                className="field-input px-3.5 py-2.5 font-mono text-sm uppercase disabled:opacity-60"
               />
             </div>
 
-            <div>
-              <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                Fuente del DJ
-              </span>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  disabled={isStreaming}
-                  onClick={() => setSourceMode("mic")}
-                  className={`flex items-center justify-center gap-1.5 rounded-2xl py-2.5 text-xs font-bold transition ${
-                    sourceMode === "mic"
-                      ? "bg-[#C9F2E3] text-[#0b0d10]"
-                      : "border border-white/10 bg-[#0b0d10] text-zinc-300"
-                  }`}
-                >
-                  <Mic className="h-3.5 w-3.5" />
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                disabled={isStreaming}
+                onClick={() => setSourceMode("mic")}
+                className={`rounded-xl border p-3 text-left transition ${
+                  sourceMode === "mic"
+                    ? "border-[#C9F72D] bg-[#C9F72D]/10"
+                    : "border-[#2A313E] bg-[#0E1116]"
+                }`}
+              >
+                <span className="flex items-center gap-1.5 text-sm font-bold text-[#F3F5F7]">
+                  <Mic className="h-4 w-4 text-[#C9F72D]" />
                   Mic / Interfaz
-                </button>
-                <button
-                  type="button"
-                  disabled={isStreaming}
-                  onClick={() => setSourceMode("file")}
-                  className={`flex items-center justify-center gap-1.5 rounded-2xl py-2.5 text-xs font-bold transition ${
-                    sourceMode === "file"
-                      ? "bg-[#C9F2E3] text-[#0b0d10]"
-                      : "border border-white/10 bg-[#0b0d10] text-zinc-300"
-                  }`}
-                >
-                  <Music className="h-3.5 w-3.5" />
-                  Pista MP3/WAV
-                </button>
-              </div>
+                </span>
+                <span className="mt-0.5 block text-xs text-[#939CA8]">Entrada directa</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={isStreaming}
+                onClick={() => setSourceMode("file")}
+                className={`rounded-xl border p-3 text-left transition ${
+                  sourceMode === "file"
+                    ? "border-[#C9F72D] bg-[#C9F72D]/10"
+                    : "border-[#2A313E] bg-[#0E1116]"
+                }`}
+              >
+                <span className="flex items-center gap-1.5 text-sm font-bold text-[#F3F5F7]">
+                  <Music className="h-4 w-4 text-[#C9F72D]" />
+                  MP3 / WAV
+                </span>
+                <span className="mt-0.5 block text-xs text-[#939CA8]">Web Audio decode</span>
+              </button>
             </div>
 
             {sourceMode === "mic" ? (
-              <div>
-                <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                  Entrada de audio
-                </label>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-[#D6DCE3]">Entrada de audio</label>
                 <select
                   value={selectedDeviceId}
                   onChange={(e) => setSelectedDeviceId(e.target.value)}
                   disabled={isStreaming}
-                  className="w-full rounded-2xl border border-white/10 bg-[#0b0d10] px-4 py-2.5 text-xs font-medium text-white outline-none focus:border-[#C9F72D]"
+                  className="field-input px-3.5 py-2.5 text-xs"
                 >
                   {devices.length === 0 ? (
                     <option value="">Entrada predeterminada del dispositivo</option>
@@ -456,34 +461,32 @@ export default function DjPanelPage() {
                 </select>
               </div>
             ) : (
-              <div>
-                <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                  Archivo de audio local
-                </label>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-[#D6DCE3]">Archivo de audio local</label>
                 <input
                   type="file"
                   accept="audio/*"
                   disabled={isStreaming}
                   onChange={handleFileChange}
-                  className="w-full rounded-2xl border border-white/10 bg-[#0b0d10] px-3 py-2 text-xs text-zinc-300 file:mr-3 file:rounded-full file:border-0 file:bg-[#C9F72D] file:px-3 file:py-1 file:text-xs file:font-bold file:text-[#0b0d10]"
+                  className="field-input w-full px-3 py-2 text-xs file:mr-3 file:rounded-full file:border-0 file:bg-[#C9F72D] file:px-3 file:py-1 file:text-xs file:font-bold file:text-[#0B0D10]"
                 />
                 {audioFileName && (
-                  <p className="mt-1 truncate text-[11px] text-[#C9F72D]">{audioFileName}</p>
+                  <p className="truncate text-xs text-[#C9F72D]">{audioFileName}</p>
                 )}
               </div>
             )}
 
             {isStreaming && (
-              <div className="space-y-1.5 rounded-2xl bg-[#0b0d10] p-3">
-                <div className="flex justify-between text-[11px] font-semibold text-zinc-400">
+              <div className="space-y-1.5 rounded-xl border border-[#252B36] bg-[#0E1116] p-3.5">
+                <div className="flex justify-between text-xs text-[#939CA8]">
                   <span>
                     {isSupabaseConfigured
-                      ? "Transmitiendo en vivo (WebRTC + Relay)"
+                      ? "Transmitiendo a invitados"
                       : "Cabina activa en modo local"}
                   </span>
-                  <span className="tabular-nums text-[#C9F72D]">{audioLevel}%</span>
+                  <span className="font-mono tabular-nums text-[#C9F72D]">{audioLevel}%</span>
                 </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/10">
+                <div className="h-2 w-full overflow-hidden rounded-full bg-[#1A1F27]">
                   <div
                     className="h-full rounded-full bg-[#C9F72D] transition-all duration-75"
                     style={{ width: `${audioLevel}%` }}
@@ -493,97 +496,113 @@ export default function DjPanelPage() {
             )}
 
             {!isSupabaseConfigured && (
-              <p className="rounded-2xl bg-[#0b0d10] px-3.5 py-2.5 text-[11px] text-zinc-400">
-                Modo local activo. Agrega tus variables de Supabase en Vercel para enviar el audio
-                a otros teléfonos.
+              <p className="rounded-xl border border-[#252B36] bg-[#0E1116] p-3 text-xs text-[#939CA8]">
+                Modo local activo. Configura Supabase en Vercel para transmitir a otros teléfonos.
               </p>
             )}
 
-            {error && <p className="text-xs font-medium text-[#FF8A75]">{error}</p>}
+            {error && <p className="text-xs font-medium text-[#FF8770]">{error}</p>}
           </div>
 
           {!isStreaming ? (
             <button
+              type="button"
               onClick={startBroadcast}
-              className="flex w-full items-center justify-between rounded-full bg-[#C9F72D] py-2 pl-5 pr-2 text-sm font-extrabold text-[#0b0d10] transition hover:brightness-105"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#C9F72D] px-5 py-3 text-sm font-bold text-[#0B0D10] transition hover:brightness-105"
             >
+              <Mic className="h-4 w-4" />
               <span>Transmitir audio en vivo</span>
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0b0d10] text-[#C9F72D]">
-                <Mic className="h-4 w-4" />
-              </span>
             </button>
           ) : (
             <button
+              type="button"
               onClick={stopBroadcast}
-              className="flex w-full items-center justify-between rounded-full bg-[#FF4D2E] py-2 pl-5 pr-2 text-sm font-extrabold text-white"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#FF4D2E]/50 bg-[#FF4D2E] px-5 py-3 text-sm font-bold text-white"
             >
+              <MicOff className="h-4 w-4" />
               <span>Detener transmisión</span>
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0b0d10] text-[#FF4D2E]">
-                <MicOff className="h-4 w-4" />
-              </span>
             </button>
           )}
         </section>
 
-        <section className="flex flex-col space-y-3 md:col-span-7">
-          <div className="flex items-center justify-between px-1">
-            <h2 className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-white">
-              <Users className="h-4 w-4 text-[#C9F72D]" />
-              En pista ({sesiones.length})
-            </h2>
+        <section className="surface-card space-y-4 p-6 lg:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="inline-flex items-center gap-2 text-base font-bold text-[#F3F5F7]">
+                <Users className="h-4 w-4 text-[#C9F72D]" />
+                <span>Asistentes conectados ({sesiones.length})</span>
+              </h2>
+              <p className="mt-0.5 text-xs text-[#939CA8]">
+                Folios con vigencia de 30 minutos sincronizados en tiempo real.
+              </p>
+            </div>
             <button
+              type="button"
               onClick={fetchSesiones}
-              className="inline-flex items-center gap-1 rounded-full bg-[#14171D] px-3 py-1 text-[11px] font-semibold text-zinc-300 hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#252B36] bg-[#1A1F27] px-3.5 py-1.5 text-xs font-semibold text-[#F3F5F7] hover:border-[#3B4454]"
             >
-              <RefreshCw className="h-3 w-3" />
-              Actualizar
+              <RefreshCw className="h-3.5 w-3.5 text-[#C9F72D]" />
+              <span>Actualizar</span>
             </button>
           </div>
 
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
-            {sesiones.map((s) => (
-              <div
-                key={s.id}
-                className="flex items-center justify-between rounded-[22px] border border-white/10 bg-[#14171D] px-4 py-3"
-              >
-                <div>
-                  <p className="text-sm font-bold text-white">
-                    {s.alias}{" "}
-                    <span className="font-mono text-xs font-medium text-zinc-500">
-                      {s.folio}
-                    </span>
-                  </p>
-                  <p className="text-xs text-zinc-400">
-                    <span
-                      className={
-                        s.estado === "activo"
-                          ? "font-bold text-[#C9F72D]"
-                          : s.estado === "bloqueado"
-                          ? "font-bold text-[#FF4D2E]"
-                          : "text-zinc-300"
-                      }
-                    >
-                      {s.estado}
-                    </span>{" "}
-                    · {s.tiempo_activo_seg}s · {s.faltas} faltas
-                  </p>
-                </div>
-                {s.estado === "bloqueado" && (
-                  <button
-                    onClick={() => handleReactivate(s.id)}
-                    className="inline-flex items-center gap-1 rounded-full bg-[#C9F72D] px-3.5 py-1.5 text-xs font-extrabold text-[#0b0d10]"
-                  >
-                    <Unlock className="h-3.5 w-3.5" />
-                    Reactivar
-                  </button>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-[#252B36] text-xs text-[#939CA8]">
+                  <th className="py-2.5 pr-3 font-semibold">Alias</th>
+                  <th className="py-2.5 pr-3 font-semibold">Folio</th>
+                  <th className="py-2.5 pr-3 font-semibold">Estado</th>
+                  <th className="py-2.5 pr-3 text-right font-semibold">Enfoque</th>
+                  <th className="py-2.5 text-right font-semibold">Acción</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#1D222B]">
+                {sesiones.map((s) => (
+                  <tr key={s.id}>
+                    <td className="py-3 pr-3 font-semibold text-[#F3F5F7]">{s.alias}</td>
+                    <td className="py-3 pr-3 font-mono text-xs text-[#939CA8]">{s.folio}</td>
+                    <td className="py-3 pr-3">
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${
+                          s.estado === "activo"
+                            ? "bg-[#1A2410] text-[#C9F72D]"
+                            : s.estado === "bloqueado"
+                            ? "bg-[#2B1512] text-[#FF8770]"
+                            : "bg-[#1E232C] text-[#D6DCE3]"
+                        }`}
+                      >
+                        {s.estado}
+                      </span>
+                    </td>
+                    <td className="py-3 pr-3 text-right font-mono text-xs tabular-nums text-[#D6DCE3]">
+                      {s.tiempo_activo_seg}s ({s.faltas} f)
+                    </td>
+                    <td className="py-3 text-right">
+                      {s.estado === "bloqueado" ? (
+                        <button
+                          type="button"
+                          onClick={() => handleReactivate(s.id)}
+                          className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[#C9F72D] px-3 py-1 text-xs font-bold text-[#0B0D10]"
+                        >
+                          <Unlock className="h-3 w-3" />
+                          <span>Reactivar</span>
+                        </button>
+                      ) : (
+                        <span className="text-xs text-[#6B7482]">Activo</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+                {sesiones.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="py-6 text-center text-xs text-[#939CA8]">
+                      Aún no hay asistentes registrados en este evento.
+                    </td>
+                  </tr>
                 )}
-              </div>
-            ))}
-            {sesiones.length === 0 && (
-              <p className="col-span-full rounded-[22px] border border-white/10 bg-[#14171D] p-5 text-center text-xs text-zinc-500">
-                Aún no hay asistentes registrados.
-              </p>
-            )}
+              </tbody>
+            </table>
           </div>
         </section>
       </div>

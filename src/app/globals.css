@@ -2,12 +2,49 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --bg-canvas: #0B0D10;
+  --bg-surface: #13161B;
+  --bg-elevated: #1A1F27;
+  --border-subtle: #252B36;
+  --text-primary: #F3F5F7;
+  --text-muted: #939CA8;
+  --accent: #C9F72D;
+  --accent-ink: #0B0D10;
+  --alert: #FF4D2E;
+}
+
 body {
-  background-color: #0b0d10;
-  color: #f4f6f0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
   -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.surface-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+}
+
+.field-input {
+  background-color: #0E1116;
+  border: 1px solid #2A313E;
+  border-radius: 10px;
+  color: var(--text-primary);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.field-input::placeholder {
+  color: #6B7482;
+}
+
+.field-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(201, 247, 45, 0.16);
 }

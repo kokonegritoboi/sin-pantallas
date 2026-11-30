@@ -2,14 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import {
+  ArrowRight,
   Headphones,
-  Radio,
   ShieldAlert,
-  ArrowUpRight,
-  Disc3,
-  Sparkles,
+  SlidersHorizontal,
 } from "lucide-react";
 import {
   supabase,
@@ -26,16 +23,7 @@ export default function CheckInPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  async function handleCheckIn(e: React.FormEvent) {
-    e.preventDefault();
-    const cleanAlias = alias.trim();
-    const cleanCode = codigoEvento.trim().toUpperCase() || "BERLIN-UTVAM";
-
-    if (!cleanAlias) {
-      setError("Escribe un alias o apodo de prueba para entrar.");
-      return;
-    }
-
+  async function registerAndGo(targetAlias: string, targetCode: string) {
     setLoading(true);
     setError("");
 
@@ -47,8 +35,8 @@ export default function CheckInPage() {
         .from("sesiones_sin_pantallas")
         .insert({
           folio,
-          alias: cleanAlias,
-          codigo_evento: cleanCode,
+          alias: targetAlias,
+          codigo_evento: targetCode,
           canal,
           estado: "activo",
           tiempo_activo_seg: 0,
@@ -72,8 +60,8 @@ export default function CheckInPage() {
     const localSesion: SesionSinPantallas = {
       id: localId,
       folio,
-      alias: cleanAlias,
-      codigo_evento: cleanCode,
+      alias: targetAlias,
+      codigo_evento: targetCode,
       canal,
       estado: "activo",
       tiempo_activo_seg: 0,
@@ -86,85 +74,62 @@ export default function CheckInPage() {
     router.push(`/pista?id=${localId}`);
   }
 
+  async function handleCheckIn(e: React.FormEvent) {
+    e.preventDefault();
+    const cleanAlias = alias.trim();
+    const cleanCode = codigoEvento.trim().toUpperCase() || "BERLIN-UTVAM";
+
+    if (cleanAlias.length < 2) {
+      setError("Escribe un alias de al menos 2 caracteres.");
+      return;
+    }
+
+    await registerAndGo(cleanAlias, cleanCode);
+  }
+
+  async function handleFastDemo() {
+    const cleanCode = codigoEvento.trim().toUpperCase() || "BERLIN-UTVAM";
+    await registerAndGo(alias.trim() || "Invitado Demo", cleanCode);
+  }
+
   return (
-    <div className="flex flex-1 flex-col justify-between gap-4">
-      <header className="flex items-center justify-between">
-        <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#14171D] py-1.5 pl-2 pr-3.5">
-          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#C9F72D] text-[#0b0d10]">
-            <Headphones className="h-3.5 w-3.5 stroke-[2.5]" />
-          </span>
-          <span className="text-xs font-bold tracking-tight text-white">SIN PANTALLAS</span>
-        </div>
-
-        <Link
-          href="/dj"
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#14171D] py-1.5 pl-3.5 pr-1.5 text-xs font-semibold text-zinc-200 transition hover:border-[#C9F72D]"
-        >
-          Cabina DJ
-          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-[#C9F72D]">
-            <Disc3 className="h-3.5 w-3.5" />
-          </span>
-        </Link>
-      </header>
-
-      <div className="grid flex-1 grid-cols-1 items-stretch gap-3 md:grid-cols-12 md:gap-5">
-        <section className="flex flex-col justify-between rounded-[26px] bg-[#C9F72D] p-5 text-[#0b0d10] md:col-span-5 md:p-7">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#0b0d10] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#C9F72D]">
-              <Sparkles className="h-2.5 w-2.5" />
-              Silent Party
-            </span>
-            <span className="rounded-full border border-[#0b0d10]/20 px-2.5 py-0.5 text-[10px] font-bold">
-              MODO ENFOQUE
-            </span>
-          </div>
-
-          <div className="my-4 md:my-8">
-            <h1 className="text-2xl font-extrabold leading-[1.08] tracking-tight md:text-4xl">
-              Deja el celular.
+    <div className="space-y-14">
+      <section className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
+        <div className="space-y-6 lg:col-span-6">
+          <div className="space-y-3">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#C9F72D]">
+              Silent party con Modo Enfoque
+            </p>
+            <h1 className="text-4xl font-extrabold leading-[1.06] tracking-tight text-[#F3F5F7] sm:text-5xl">
+              Menos redes sociales.
               <br />
-              Siente la pista.
+              Más música en la pista.
             </h1>
-            <p className="mt-2 text-xs font-medium leading-relaxed text-[#0b0d10]/80 md:text-sm">
-              Mantén esta app abierta con tus audífonos puestos. Si sales a otra app, la
-              música se pausa y el organizador debe reactivarte.
+            <p className="max-w-[48ch] text-base leading-relaxed text-[#939CA8]">
+              Conecta tus audífonos, guarda el teléfono y sintoniza al DJ. Si abres otra app, el
+              audio se pausa al instante.
             </p>
           </div>
 
-          <div className="hidden rounded-2xl bg-[#0b0d10]/10 p-3 text-[11px] font-semibold md:block">
-            Disponible en teléfono, tablet y escritorio sin descargas.
-          </div>
-        </section>
-
-        <form
-          onSubmit={handleCheckIn}
-          className="flex flex-col justify-between space-y-3 rounded-[26px] border border-white/10 bg-[#14171D] p-5 md:col-span-7 md:p-7"
-        >
-          <div className="space-y-3">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="alias"
-                  className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-zinc-400"
-                >
-                  Tu alias de prueba
+          <form onSubmit={handleCheckIn} className="surface-card space-y-5 p-5 sm:p-6" noValidate>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="alias" className="text-xs font-semibold text-[#D6DCE3]">
+                  Tu alias en la pista
                 </label>
                 <input
                   id="alias"
                   type="text"
                   maxLength={30}
-                  placeholder="Ej. KOKO"
+                  placeholder="Ej. Koko, Vale, Diego"
                   value={alias}
                   onChange={(e) => setAlias(e.target.value)}
-                  className="w-full rounded-2xl border border-white/10 bg-[#0b0d10] px-3.5 py-2.5 text-sm font-medium text-white placeholder-zinc-500 outline-none focus:border-[#C9F72D]"
+                  className="field-input px-3.5 py-2.5 text-sm"
                 />
               </div>
 
-              <div>
-                <label
-                  htmlFor="codigo"
-                  className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-zinc-400"
-                >
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="codigo" className="text-xs font-semibold text-[#D6DCE3]">
                   Código del evento
                 </label>
                 <input
@@ -173,94 +138,141 @@ export default function CheckInPage() {
                   maxLength={24}
                   value={codigoEvento}
                   onChange={(e) => setCodigoEvento(e.target.value)}
-                  className="w-full rounded-2xl border border-white/10 bg-[#0b0d10] px-3.5 py-2.5 text-sm font-bold uppercase tracking-wider text-white outline-none focus:border-[#C9F72D]"
+                  className="field-input px-3.5 py-2.5 font-mono text-sm uppercase"
                 />
               </div>
             </div>
 
-            <div>
-              <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
-                Canal de audio
-              </span>
-              <div className="grid grid-cols-2 gap-2.5">
+            <div className="space-y-2">
+              <span className="block text-xs font-semibold text-[#D6DCE3]">Canal musical</span>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <button
                   type="button"
                   onClick={() => setCanal("DJ-EN-VIVO")}
-                  className={`flex flex-col justify-between rounded-[18px] p-3.5 text-left transition ${
+                  className={`rounded-xl border p-3.5 text-left transition ${
                     canal === "DJ-EN-VIVO"
-                      ? "bg-[#C9F2E3] text-[#0b0d10]"
-                      : "border border-white/10 bg-[#0b0d10] text-zinc-300"
+                      ? "border-[#C9F72D] bg-[#C9F72D]/10"
+                      : "border-[#2A313E] bg-[#0E1116] hover:border-[#3B4454]"
                   }`}
                 >
-                  <div className="mb-2 flex items-center justify-between">
-                    <Radio className="h-4 w-4" />
-                    <span
-                      className={`h-2 w-2 rounded-full ${
-                        canal === "DJ-EN-VIVO" ? "bg-[#0b0d10]" : "bg-zinc-600"
-                      }`}
-                    />
-                  </div>
-                  <div>
-                    <p className="text-xs font-extrabold">DJ en Vivo</p>
-                    <p className="text-[11px] opacity-75">Audio en directo</p>
-                  </div>
+                  <span className="block text-sm font-bold text-[#F3F5F7]">DJ en Vivo</span>
+                  <span className="mt-0.5 block text-xs text-[#939CA8]">
+                    Señal directa de cabina
+                  </span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setCanal("CANAL-BACKUP")}
-                  className={`flex flex-col justify-between rounded-[18px] p-3.5 text-left transition ${
+                  className={`rounded-xl border p-3.5 text-left transition ${
                     canal === "CANAL-BACKUP"
-                      ? "bg-[#C9F2E3] text-[#0b0d10]"
-                      : "border border-white/10 bg-[#0b0d10] text-zinc-300"
+                      ? "border-[#C9F72D] bg-[#C9F72D]/10"
+                      : "border-[#2A313E] bg-[#0E1116] hover:border-[#3B4454]"
                   }`}
                 >
-                  <div className="mb-2 flex items-center justify-between">
-                    <Headphones className="h-4 w-4" />
-                    <span
-                      className={`h-2 w-2 rounded-full ${
-                        canal === "CANAL-BACKUP" ? "bg-[#0b0d10]" : "bg-zinc-600"
-                      }`}
-                    />
-                  </div>
-                  <div>
-                    <p className="text-xs font-extrabold">Canal Backup</p>
-                    <p className="text-[11px] opacity-75">Beat integrado</p>
-                  </div>
+                  <span className="block text-sm font-bold text-[#F3F5F7]">Canal Backup</span>
+                  <span className="mt-0.5 block text-xs text-[#939CA8]">
+                    Beat integrado 128 BPM
+                  </span>
                 </button>
               </div>
             </div>
 
             {error && (
-              <div className="flex items-start gap-2 rounded-2xl bg-[#FF4D2E]/15 p-3 text-xs font-medium text-[#FF8A75]">
+              <div className="flex items-start gap-2 rounded-xl border border-[#FF4D2E]/40 bg-[#FF4D2E]/15 p-3 text-xs font-medium text-[#FF8770]">
                 <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
               </div>
             )}
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                type="submit"
+                disabled={loading}
+                className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-[#C9F72D] px-6 py-3 text-sm font-bold text-[#0B0D10] transition hover:brightness-105 active:scale-[0.98] disabled:opacity-50"
+              >
+                <span>{loading ? "Registrando acceso..." : "Entrar a la pista"}</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+
+              <button
+                type="button"
+                disabled={loading}
+                onClick={handleFastDemo}
+                className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-[#252B36] bg-[#1A1F27] px-5 py-3 text-sm font-semibold text-[#F3F5F7] transition hover:border-[#3B4454] hover:bg-[#202630] active:scale-[0.98] disabled:opacity-50"
+              >
+                <Headphones className="h-4 w-4 text-[#C9F72D]" />
+                <span>Demo rápida</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div className="space-y-4 lg:col-span-6">
+          <div className="overflow-hidden rounded-2xl border border-[#252B36] bg-[#13161B]">
+            <img
+              src="/hero-club.jpg"
+              alt="Asistentes bailando con audífonos en una fiesta silenciosa sin pantallas"
+              className="block h-[260px] w-full object-cover sm:h-[360px] lg:h-[420px]"
+            />
           </div>
+          <p className="text-xs text-[#939CA8]">
+            Tu teléfono funciona solo como receptor de audio. Sin descargar apps ni rentar diademas
+            externas.
+          </p>
+        </div>
+      </section>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="flex w-full items-center justify-between rounded-full bg-[#C9F72D] py-2 pl-5 pr-2 text-sm font-extrabold text-[#0b0d10] transition hover:brightness-105 disabled:opacity-50"
-          >
-            <span>{loading ? "Registrando acceso..." : "Entrar a la pista"}</span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0b0d10] text-[#C9F72D]">
-              <ArrowUpRight className="h-4 w-4" />
-            </span>
-          </button>
-        </form>
-      </div>
+      <section className="border-t border-[#1D222B] pt-10">
+        <h2 className="mb-6 text-2xl font-extrabold tracking-tight text-[#F3F5F7] sm:text-3xl">
+          Cómo funciona la regla en tres pasos
+        </h2>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+          <article className="flex min-h-[180px] flex-col justify-between rounded-2xl bg-[#C9F72D] p-6 text-[#0B0D10] md:col-span-5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0B0D10] text-[#C9F72D]">
+              <Headphones className="h-5 w-5" />
+            </div>
+            <div className="mt-6">
+              <h3 className="text-lg font-extrabold tracking-tight">
+                Tu celular es solo un reproductor
+              </h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#1E2412]">
+                Conectas tus audífonos, activas el audio y guardas el teléfono en tu bolsillo para
+                disfrutar la noche.
+              </p>
+            </div>
+          </article>
 
-      <footer className="pb-1 text-center">
-        <Link
-          href="/folio"
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#14171D] px-4 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-white/30 hover:text-white"
-        >
-          Consultar un folio existente
-          <ArrowUpRight className="h-3.5 w-3.5" />
-        </Link>
-      </footer>
+          <article className="surface-card flex min-h-[180px] flex-col justify-between p-6 md:col-span-4">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#252B36] bg-[#1A1F27] text-[#C9F72D]">
+              <ShieldAlert className="h-5 w-5" />
+            </div>
+            <div className="mt-6">
+              <h3 className="text-lg font-bold tracking-tight text-[#F3F5F7]">
+                Pausa automática al distraerte
+              </h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#939CA8]">
+                Si cambias de pestaña o abres redes sociales, la música se detiene de inmediato y
+                registra la salida.
+              </p>
+            </div>
+          </article>
+
+          <article className="surface-card flex min-h-[180px] flex-col justify-between p-6 md:col-span-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#252B36] bg-[#1A1F27] text-[#C9F72D]">
+              <SlidersHorizontal className="h-5 w-5" />
+            </div>
+            <div className="mt-6">
+              <h3 className="text-lg font-bold tracking-tight text-[#F3F5F7]">
+                Control desde cabina
+              </h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#939CA8]">
+                El DJ reactiva tu acceso con un toque o puedes usar el PIN de zona libre en cabina.
+              </p>
+            </div>
+          </article>
+        </div>
+      </section>
     </div>
   );
 }
